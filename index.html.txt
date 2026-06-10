@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ReceiptGo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f2f5;
+    display: flex; justify-content: center; align-items: flex-start;
+    min-height: 100vh; padding: 16px;
+  }
+  .phone {
+    width: 100%; max-width: 390px;
+    background: #fff; border-radius: 24px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    overflow: hidden; min-height: 700px;
+    display: flex; flex-direction: column;
+  }
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    padding: 20px 20px 16px;
+    color: #fff;
+  }
+  .header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: #82b4ff; }
+  .badge { background: rgba(255,255,255,0.2); font-size: 10px; padding: 2px 8px; border-radius: 20px; }
+  .header-sub { font-size: 12px; opacity: 0.8; }
+
+  /* Step indicator */
+  .steps {
+    display: flex; align-items: center; padding: 14px 20px;
+    background: #f8f9fc; border-bottom: 1px solid #e8eaed;
+  }
+  .step { display: flex; flex-direction: column; align-items: center; flex: 1; }
+  .step-circle {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; margin-bottom: 4px;
+    transition: all 0.3s;
+  }
+  .step-circle.active { background: #1a73e8; color: #fff; }
+  .step-circle.done { background: #34a853; color: #fff; }
+  .step-circle.inactive { background: #e0e0e0; color: #999; }
+  .step-label { font-size: 10px; color: #666; text-align: center; }
+  .step-line { flex: 0.5; height: 2px; background: #e0e0e0; margin-bottom: 14px; }
+  .step-line.done { background: #34a853; }
+
+  /* Content */
+  .content { flex: 1; padding: 20px; overflow-y: auto; }
+
+  /* Screen 1 - Name select */
+  .screen-title { font-size: 18px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; }
+  .screen-sub { font-size: 13px; color: #666; margin-bottom: 20px; }
+  .member-grid { display: flex; flex-direction: column; gap: 8px; }
+  .member-card {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 16px; border-radius: 12px;
+    border: 2px solid #e8eaed; cursor: pointer;
+    transition: all 0.2s; background: #fff;
+  }
+  .member-card:hover { border-color: #1a73e8; background: #f0f7ff; }
+  .member-card.selected { border-color: #1a73e8; background: #e8f0fe; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .member-info { flex: 1; }
+  .member-name { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .member-role { font-size: 12px; color: #888; }
+  .check-icon { color: #1a73e8; font-size: 20px; opacity: 0; transition: 0.2s; }
+  .member-card.selected .check-icon { opacity: 1; }
+
+  /* Screen 2 - Photo */
+  .photo-area {
+    width: 100%; height: 200px; border-radius: 16px;
+    border: 2px dashed #c5cae9; background: #f8f9ff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    margin-bottom: 16px; position: relative; overflow: hidden; cursor: pointer;
+  }
+  .photo-area img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+  .photo-placeholder { text-align: center; color: #9fa8da; }
+  .photo-placeholder .icon { font-size: 48px; margin-bottom: 8px; }
+  .photo-placeholder p { font-size: 13px; }
+  .btn-group { display: flex; gap: 10px; margin-bottom: 16px; }
+  .btn {
+    flex: 1; padding: 13px; border-radius: 12px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-outline { background: #fff; border: 2px solid #1a73e8; color: #1a73e8; }
+  .btn-outline:hover { background: #f0f7ff; }
+  .btn-primary { background: #1a73e8; color: #fff; }
+  .btn-primary:hover { background: #1565c0; }
+  .btn-primary:disabled { background: #c5cae9; cursor: not-allowed; }
+  .btn-success { background: #34a853; color: #fff; }
+  .btn-success:hover { background: #2e7d32; }
+  .btn-gray { background: #f5f5f5; color: #555; border: 2px solid #e0e0e0; }
+  .btn-gray:hover { background: #eeeeee; }
+
+  /* Screen 3 - Form */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%; padding: 12px 14px; border-radius: 10px;
+    border: 2px solid #e8eaed; font-size: 15px; outline: none;
+    transition: border-color 0.2s; background: #fff;
+  }
+  .form-input:focus { border-color: #1a73e8; }
+  .form-input.amount { font-size: 20px; font-weight: 700; color: #1a73e8; }
+  .recipient-box {
+    padding: 12px 14px; border-radius: 10px;
+    background: #f1f3f4; border: 2px solid #e8eaed;
+    font-size: 13px; color: #555; display: flex; align-items: center; gap: 8px;
+  }
+  .mini-thumb {
+    width: 60px; height: 60px; border-radius: 8px; object-fit: cover;
+    border: 2px solid #e8eaed; float: right; margin-left: 10px;
+  }
+  .gmail-btn {
+    width: 100%; padding: 15px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #ea4335 0%, #c62828 100%);
+    color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-top: 8px; transition: all 0.2s;
+  }
+  .gmail-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(234,67,53,0.4); }
+  .gmail-btn:disabled { background: #ccc; transform: none; box-shadow: none; cursor: not-allowed; }
+
+  /* Screen 4 - Done */
+  .success-icon { text-align: center; padding: 24px 0 16px; }
+  .success-icon .circle {
+    width: 72px; height: 72px; border-radius: 50%; background: #e8f5e9;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; margin: 0 auto 12px;
+  }
+  .success-title { font-size: 22px; font-weight: 800; color: #1a1a1a; }
+  .success-sub { font-size: 13px; color: #666; margin-top: 4px; }
+  .summary-card {
+    background: #f8f9fc; border-radius: 14px; padding: 16px;
+    border: 1px solid #e8eaed; margin: 16px 0;
+  }
+  .summary-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 0; border-bottom: 1px solid #eee; font-size: 13px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-key { color: #888; }
+  .summary-val { font-weight: 600; color: #1a1a1a; text-align: right; max-width: 60%; }
+  .summary-val.amount { color: #1a73e8; font-size: 16px; }
+  .history-section { margin-top: 8px; }
+  .history-title { font-size: 13px; font-weight: 700; color: #555; margin-bottom: 10px; }
+  .history-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid #f0f0f0;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .h-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .h-info { flex: 1; }
+  .h-name { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+  .h-memo { font-size: 11px; color: #888; }
+  .h-amount { font-size: 13px; font-weight: 700; color: #1a73e8; }
+  .h-date { font-size: 10px; color: #aaa; margin-top: 1px; }
+  .empty-history { text-align: center; color: #ccc; font-size: 13px; padding: 20px; }
+
+  /* Utility */
+  .hidden { display: none; }
+  input[type="file"] { display: none; }
+  .selected-user-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: #e8f0fe; padding: 8px 14px; border-radius: 10px; margin-bottom: 16px;
+  }
+  .selected-user-bar .s-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+  .selected-user-bar span { font-size: 13px; font-weight: 600; color: #1a73e8; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">Receipt<span>Go</span></div>
+      <div class="badge">법인카드 영수증</div>
+    </div>
+    <div class="header-sub">촬영 → 전송, 3단계로 끝!</div>
+  </div>
+
+  <!-- Steps -->
+  <div class="steps">
+    <div class="step">
+      <div class="step-circle" id="sc1">1</div>
+      <div class="step-label">이름선택</div>
+    </div>
+    <div class="step-line" id="sl1"></div>
+    <div class="step">
+      <div class="step-circle" id="sc2">2</div>
+      <div class="step-label">촬영</div>
+    </div>
+    <div class="step-line" id="sl2"></div>
+    <div class="step">
+      <div class="step-circle" id="sc3">3</div>
+      <div class="step-label">정보입력</div>
+    </div>
+    <div class="step-line" id="sl3"></div>
+    <div class="step">
+      <div class="step-circle" id="sc4">4</div>
+      <div class="step-label">완료</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Screen 1: Name Select -->
+    <div id="screen1">
+      <div class="screen-title">👋 안녕하세요!</div>
+      <div class="screen-sub">본인 이름을 선택해 주세요.</div>
+      <div class="member-grid" id="memberGrid"></div>
+    </div>
+
+    <!-- Screen 2: Photo -->
+    <div id="screen2" class="hidden">
+      <div class="selected-user-bar">
+        <div class="s-avatar" id="s2Avatar"></div>
+        <span id="s2Name"></span>
+        <span style="color:#888;font-size:12px;">님</span>
+      </div>
+      <div class="screen-title">📷 영수증 촬영</div>
+      <div class="screen-sub">영수증을 선명하게 촬영해 주세요.</div>
+      <div class="photo-area" id="photoArea" onclick="document.getElementById('cameraInput').click()">
+        <div class="photo-placeholder" id="photoPlaceholder">
+          <div class="icon">🧾</div>
+          <p>여기를 눌러 촬영하거나<br>사진을 선택하세요</p>
+        </div>
+        <img id="photoPreview" style="display:none;" alt="영수증 미리보기">
+      </div>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment">
+      <input type="file" id="galleryInput" accept="image/*">
+      <div class="btn-group">
+        <button class="btn btn-outline" onclick="document.getElementById('cameraInput').click()">📷 카메라 촬영</button>
+        <button class="btn btn-outline" onclick="document.getElementById('galleryInput').click()">🖼️ 갤러리 선택</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-gray" onclick="goScreen(1)">← 이전</button>
+        <button class="btn btn-primary" id="nextToForm" disabled onclick="goScreen(3)">다음 단계 →</button>
+      </div>
+    </div>
+
+    <!-- Screen 3: Form -->
+    <div id="screen3" class="hidden">
+      <div class="selected-user-bar">
+        <div class="s-avatar" id="s3Avatar"></div>
+        <span id="s3Name"></span>
+        <span style="color:#888;font-size:12px;">님</span>
+      </div>
+      <div class="screen-title">📝 사용 정보 입력</div>
+      <div class="screen-sub">아래 정보를 확인하고 전송해 주세요.</div>
+
+      <div class="form-group">
+        <label class="form-label">💰 사용 금액 (원)</label>
+        <input class="form-input amount" type="number" id="inputAmount" placeholder="예: 35000" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label">📅 사용 날짜</label>
+        <input class="form-input" type="date" id="inputDate">
+      </div>
+      <div class="form-group">
+        <label class="form-label">📌 사용 목적</label>
+        <input class="form-input" type="text" id="inputMemo" placeholder="예: 팀 회식, 업무 교통비">
+      </div>
+      <div class="form-group">
+        <label class="form-label">📧 수신자 (자동 입력)</label>
+        <div class="recipient-box">📮 sh.geum@samsung.com</div>
+      </div>
+
+      <button class="gmail-btn" id="gmailBtn" onclick="sendGmail()">
+        <span style="font-size:20px;">✉️</span> Gmail로 전송하기
+      </button>
+      <div style="margin-top:10px;">
+        <button class="btn btn-gray" onclick="goScreen(2)">← 이전</button>
+      </div>
+    </div>
+
+    <!-- Screen 4: Done -->
+    <div id="screen4" class="hidden">
+      <div class="success-icon">
+        <div class="circle">✅</div>
+        <div class="success-title">전송 완료!</div>
+        <div class="success-sub">Gmail 전송 화면이 열렸습니다.<br>영수증 사진을 첨부하고 전송하세요.</div>
+      </div>
+      <div class="summary-card" id="summaryCard"></div>
+      <div class="history-section">
+        <div class="history-title">📋 최근 제출 이력</div>
+        <div id="historyList"></div>
+      </div>
+      <div style="margin-top:16px;">
+        <button class="btn btn-primary" onclick="resetApp()">+ 새 영수증 제출</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const RECIPIENT = 'sh.geum@samsung.com';
+const COLORS = ['#e53935','#d81b60','#8e24aa','#5e35b1','#1e88e5','#00897b','#43a047','#fb8c00','#f4511e'];
+const members = [
+  {name:'배형준', role:'그룹장'},
+  {name:'이응석', role:'프로'},
+  {name:'김수용', role:'프로'},
+  {name:'하상우', role:'프로'},
+  {name:'서용근', role:'프로'},
+  {name:'이세형', role:'프로'},
+  {name:'이경호', role:'프로'},
+  {name:'이승환', role:'프로'},
+  {name:'권나은', role:'프로'},
+];
+
+let selectedMember = null;
+let photoDataUrl = null;
+let currentScreen = 1;
+let history = JSON.parse(localStorage.getItem('rg_history') || '[]');
+
+function getColor(name) {
+  let h = 0;
+  for (let c of name) h = (h * 31 + c.charCodeAt(0)) % COLORS.length;
+  return COLORS[h];
+}
+function getInitial(name) { return name.charAt(0); }
+
+function buildMemberGrid() {
+  const grid = document.getElementById('memberGrid');
+  grid.innerHTML = '';
+  members.forEach((m, i) => {
+    const col = getColor(m.name);
+    const card = document.createElement('div');
+    card.className = 'member-card';
+    card.id = 'mc' + i;
+    card.innerHTML = `
+      <div class="avatar" style="background:${col}">${getInitial(m.name)}</div>
+      <div class="member-info">
+        <div class="member-name">${m.name}</div>
+        <div class="member-role">${m.role}</div>
+      </div>
+      <div class="check-icon">✓</div>`;
+    card.onclick = () => selectMember(i);
+    grid.appendChild(card);
+  });
+}
+
+function selectMember(i) {
+  document.querySelectorAll('.member-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('mc' + i).classList.add('selected');
+  selectedMember = members[i];
+  selectedMember.color = getColor(members[i].name);
+  setTimeout(() => goScreen(2), 300);
+}
+
+function updateAvatarBars() {
+  if (!selectedMember) return;
+  ['s2Avatar','s3Avatar'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.style.background = selectedMember.color; el.textContent = getInitial(selectedMember.name); }
+  });
+  document.getElementById('s2Name').textContent = selectedMember.name;
+  document.getElementById('s3Name').textContent = selectedMember.name;
+}
+
+function goScreen(n) {
+  [1,2,3,4].forEach(i => {
+    document.getElementById('screen' + i).classList.add('hidden');
+    const sc = document.getElementById('sc' + i);
+    if (i < n) { sc.className = 'step-circle done'; sc.textContent = '✓'; }
+    else if (i === n) { sc.className = 'step-circle active'; sc.textContent = i; }
+    else { sc.className = 'step-circle inactive'; sc.textContent = i; }
+    if (i < 4) {
+      const sl = document.getElementById('sl' + i);
+      sl.className = 'step-line' + (i < n ? ' done' : '');
+    }
+  });
+  document.getElementById('screen' + n).classList.remove('hidden');
+  currentScreen = n;
+  if (n === 2) updateAvatarBars();
+  if (n === 3) { updateAvatarBars(); setDefaultDate(); }
+  if (n === 4) { renderSummary(); renderHistory(); }
+}
+
+function setDefaultDate() {
+  const d = document.getElementById('inputDate');
+  if (!d.value) { const t = new Date(); d.value = t.toISOString().split('T')[0]; }
+}
+
+function handlePhoto(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photoDataUrl = e.target.result;
+    const img = document.getElementById('photoPreview');
+    img.src = photoDataUrl; img.style.display = 'block';
+    document.getElementById('photoPlaceholder').style.display = 'none';
+    document.getElementById('nextToForm').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('cameraInput').addEventListener('change', e => handlePhoto(e.target.files[0]));
+document.getElementById('galleryInput').addEventListener('change', e => handlePhoto(e.target.files[0]));
+
+function sendGmail() {
+  const amount = document.getElementById('inputAmount').value;
+  const date = document.getElementById('inputDate').value;
+  const memo = document.getElementById('inputMemo').value;
+  if (!amount || !date || !memo) { alert('금액, 날짜, 사용 목적을 모두 입력해 주세요.'); return; }
+  const amountFmt = Number(amount).toLocaleString('ko-KR');
+  const dateFmt = date.replace(/-/g, '/');
+  const subject = encodeURIComponent(`[법인카드 영수증] ${selectedMember.name} / ${dateFmt} / ₩${amountFmt}`);
+  const body = encodeURIComponent(
+    `안녕하세요, ${selectedMember.name} ${selectedMember.role}입니다.\n\n` +
+    `법인카드 영수증 제출 드립니다.\n\n` +
+    `- 사용자: ${selectedMember.name} ${selectedMember.role}\n` +
+    `- 사용 금액: ₩${amountFmt}\n` +
+    `- 사용 날짜: ${dateFmt}\n` +
+    `- 사용 목적: ${memo}\n\n` +
+    `영수증 이미지를 첨부합니다.\n\n감사합니다.`
+  );
+  const gmailUrl = `https://mail.google.com/mail/?view=cm&to=${RECIPIENT}&su=${subject}&body=${body}`;
+  window.open(gmailUrl, '_blank');
+  saveHistory({ name: selectedMember.name, role: selectedMember.role, color: selectedMember.color, amount, memo, date });
+  goScreen(4);
+}
+
+function saveHistory(item) {
+  item.submittedAt = new Date().toLocaleString('ko-KR');
+  history.unshift(item);
+  if (history.length > 20) history = history.slice(0, 20);
+  localStorage.setItem('rg_history', JSON.stringify(history));
+}
+
+function renderSummary() {
+  const amount = document.getElementById('inputAmount').value;
+  const date = document.getElementById('inputDate').value;
+  const memo = document.getElementById('inputMemo').value;
+  const amountFmt = Number(amount).toLocaleString('ko-KR');
+  document.getElementById('summaryCard').innerHTML = `
+    <div class="summary-row"><span class="summary-key">👤 제출자</span><span class="summary-val">${selectedMember.name} ${selectedMember.role}</span></div>
+    <div class="summary-row"><span class="summary-key">💰 금액</span><span class="summary-val amount">₩${amountFmt}</span></div>
+    <div class="summary-row"><span class="summary-key">📅 날짜</span><span class="summary-val">${date.replace(/-/g,'/')}</span></div>
+    <div class="summary-row"><span class="summary-key">📌 목적</span><span class="summary-val">${memo}</span></div>
+    <div class="summary-row"><span class="summary-key">📧 수신자</span><span class="summary-val" style="font-size:11px;">${RECIPIENT}</span></div>
+  `;
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (history.length === 0) { list.innerHTML = '<div class="empty-history">아직 제출 이력이 없습니다.</div>'; return; }
+  list.innerHTML = history.map(h => `
+    <div class="history-item">
+      <div class="h-avatar" style="background:${h.color||'#999'}">${getInitial(h.name)}</div>
+      <div class="h-info">
+        <div class="h-name">${h.name} ${h.role}</div>
+        <div class="h-memo">${h.memo}</div>
+        <div class="h-date">${h.submittedAt}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="h-amount">₩${Number(h.amount).toLocaleString('ko-KR')}</div>
+      </div>
+    </div>`).join('');
+}
+
+function resetApp() {
+  selectedMember = null; photoDataUrl = null;
+  document.getElementById('inputAmount').value = '';
+  document.getElementById('inputDate').value = '';
+  document.getElementById('inputMemo').value = '';
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('photoPlaceholder').style.display = 'flex';
+  document.getElementById('nextToForm').disabled = true;
+  document.querySelectorAll('.member-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('cameraInput').value = '';
+  document.getElementById('galleryInput').value = '';
+  goScreen(1);
+}
+
+// Init
+buildMemberGrid();
+goScreen(1);
+</script>
+</body>
+</html>
